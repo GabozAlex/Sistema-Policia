@@ -15,6 +15,33 @@ import logic
 import ui as ui_mod
 
 
+class MenuFalso:
+    instancias = []
+
+    def __init__(self, *args, **kwargs):
+        self.comandos = []
+        self.bindings = {}
+        self.popup = None
+        self.destroy_llamado = False
+        self.grab_llamado = False
+        MenuFalso.instancias.append(self)
+
+    def add_command(self, **kwargs):
+        self.comandos.append(kwargs.get("label"))
+
+    def bind(self, secuencia, funcion):
+        self.bindings[secuencia] = funcion
+
+    def tk_popup(self, x, y):
+        self.popup = (x, y)
+
+    def grab_release(self):
+        self.grab_llamado = True
+
+    def destroy(self):
+        self.destroy_llamado = True
+
+
 def crear_funcionario():
     f = logic.Funcionario(
         "TEST001", "Prueba", "Test", "15/05/1985", "41", "1234567",
@@ -117,7 +144,17 @@ def main():
             info.assert_any_call("Exportado", f"PDF guardado en:\n{ruta_pdf}",
                                  parent=root)
             assert not error.called, error.call_args_list
-            print("exportaciones PDF/TXT OK")
+
+        with mock.patch.object(ui_mod, "Menu", MenuFalso):
+            MenuFalso.instancias.clear()
+            app.imprimir_ficha(f)
+            menu = MenuFalso.instancias[0]
+            assert menu.comandos == ["Imprimir (Sistema)", "Exportar PDF",
+                                     "Guardar TXT"], menu.comandos
+            assert menu.popup is not None
+            assert not menu.destroy_llamado
+            assert "<Unmap>" in menu.bindings
+        print("exportaciones PDF/TXT OK")
     finally:
         try:
             root.destroy()

@@ -1854,11 +1854,13 @@ class UI:
         menu.add_command(label="Imprimir (Sistema)", command=imprimir)
         menu.add_command(label="Exportar PDF", command=lambda: self.exportar_pdf_ficha(func))
         menu.add_command(label="Guardar TXT", command=lambda: self.guardar_txt_ficha(func))
+        menu.bind("<Unmap>", lambda event: (menu.grab_release(), menu.destroy()))
         try:
             menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
-        finally:
+        except Exception:
             menu.grab_release()
             menu.destroy()
+            raise
 
     def desactivar_funcionario(self, cedula=None, frame_actual=None):
         if not self._puede("eliminar"):
