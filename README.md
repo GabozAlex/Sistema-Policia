@@ -15,7 +15,7 @@ Este sistema nace de la necesidad de digitalizar y centralizar la información s
 ## Funcionalidades
 
 ### Gestión de Funcionarios
-- **Registro**: formulario con pestañas para datos personales, laborales, plan de vivienda, estado de la vivienda y grupo familiar.
+- **Registro**: formulario con pestañas para datos personales, laborales, plan de vivienda, estado de la vivienda, grupo familiar y balance socioeconómico.
 - **Consulta**: tabla con búsqueda por cédula, nombre o apellido.
 - **Modificación**: edición completa de cualquier funcionario existente.
 - **Desactivación/Restauración**: eliminación lógica (soft delete) que oculta el registro sin perder los datos. Posibilidad de restaurarlo.
@@ -32,7 +32,7 @@ Este sistema nace de la necesidad de digitalizar y centralizar la información s
 ### Vistas del Sistema
 - **Inicio**: listado de todos los funcionarios con filtro de activos/inactivos.
 - **Ver Datos**: ficha completa con scroll, organizada por secciones.
-- **Registrar/Editar**: formulario con 5 pestañas.
+- **Registrar/Editar**: formulario con 6 pestañas.
 - **Auditoría**: registro cronológico de todas las acciones (admin y subadmin).
 - **Gestión de Usuarios**: alta y baja de cuentas de usuario (solo admin).
 
@@ -44,13 +44,16 @@ Desde la ficha de cada funcionario:
 
 ### Seguridad
 - Inicio de sesión obligatorio con usuario y contraseña.
+- Contraseñas almacenadas con PBKDF2-HMAC-SHA256 (nunca en texto plano).
+- Migración automática de contraseñas heredadas al abrir la base de datos.
+- Cambio de contraseña desde el menú lateral solo para cuentas creadas por el administrador (las cuentas base son fijas).
 - Roles con permisos granulares (ver, crear, modificar, eliminar).
 - Auditoría de todas las acciones: creación, modificación, desactivación.
 - Eliminación lógica: los datos nunca se pierden, solo se ocultan.
 
 ### Otras Características
 - Edad auto-calculada a partir de la fecha de nacimiento, con edad mínima de 17 años para funcionarios.
-- Edad familiar opcional, validada entre 1 y 200 años cuando se completa.
+- Edad familiar opcional, validada entre 1 y 120 años cuando se completa.
 - Selectores de fecha con combo de día/mes/año.
 - Checkboxes y radios para datos estructurados.
 - Modo de prueba con base de datos separada (`DB_MODE=test`).
@@ -61,6 +64,7 @@ Desde la ficha de cada funcionario:
 - **Python 3.10+**
 - **Tkinter** (ttk, tema "clam")
 - **SQLite 3** (base de datos embebida)
+- **hashlib/PBKDF2** (contraseñas; incluido en Python)
 - **fpdf2** (generación de PDF)
 - **Pillow** (logo, fondos e imágenes)
 
@@ -72,7 +76,7 @@ git clone <url-del-repositorio>
 cd Sistema-Policia
 
 # Instalar dependencias
-pip install fpdf2 Pillow
+pip install -r requirements.txt
 
 # Ejecutar
 python3 src/ui.py
@@ -102,6 +106,7 @@ Sistema-Policia/
 ├── scripts/                     # Utilidades de mantenimiento
 ├── tests/                       # Pruebas de regresión
 ├── docs/capturas/               # Capturas de referencia
+├── requirements.txt             # Dependencias de Python
 ├── build.bat                    # Generación del ejecutable
 ├── installer.iss                # Instalador de Windows
 ├── USUARIOS.txt                 # Credenciales de usuarios preconfigurados
@@ -120,7 +125,7 @@ Si los archivos no existen, el login y la barra lateral conservan el escudo, y e
 
 ## Usuarios Preconfigurados
 
-Los siguientes usuarios se crean automáticamente al iniciar el programa por primera vez (ver `USUARIOS.txt` para credenciales completas):
+Los siguientes usuarios se crean automáticamente al iniciar el programa por primera vez (vea `USUARIOS.txt` para las credenciales operativas; la clave de `admin` se entrega por canal seguro). Son cuentas base fijas: no se pueden eliminar ni cambiar su contraseña; para uso diario cree un usuario propio desde **Gestionar Usuarios**.
 
 - `visor` — Solo lectura
 - `editor` — Ver y crear

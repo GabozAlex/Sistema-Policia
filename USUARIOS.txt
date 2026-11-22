@@ -1,6 +1,18 @@
 === USUARIOS DEL SISTEMA ===
 ================================
 
+IMPORTANTE: las cuentas base del sistema son fijas: no se pueden
+eliminar ni cambiar su contraseña. Para uso diario, pida al
+administrador que cree un usuario propio. Las contraseñas se
+almacenan cifradas con PBKDF2-HMAC-SHA256, nunca en texto plano.
+
+Las credenciales operativas estan listadas abajo. La contraseña de admin
+no se publica aqui: solicítela al administrador del sistema por un canal seguro.
+
+Usuario:     admin
+Rol:         admin
+Permisos:    Acceso total, incluye gestion de usuarios
+
 Usuario:     subadmin
 Contrasena:  sub123
 Rol:         subadmin

@@ -43,13 +43,13 @@ Si no tienes `git` instalado:
 En el Símbolo del sistema:
 
 ```cmd
-pip install fpdf2 Pillow
+pip install -r requirements.txt
 ```
 
 Si aparece un error, prueba con:
 
 ```cmd
-python -m pip install fpdf2 Pillow
+python -m pip install -r requirements.txt
 ```
 
 ---
@@ -81,13 +81,15 @@ Para volver al modo normal, cierra y vuelve a abrir el cmd antes de ejecutar.
 
 Al ejecutar por primera vez se crean automáticamente estos usuarios:
 
-| Usuario | Contraseña | Rol |
-|---------|-----------|-----|
-| visor | visor123 | Solo lectura |
-| editor | editor123 | Ver y crear |
-| modificador | mod123 | Ver, crear y modificar |
-| subadmin | sub123 | Sub-administrador |
-| admin | admin123 | Acceso total |
+| Usuario | Rol |
+|---------|-----|
+| visor | Solo lectura |
+| editor | Ver y crear |
+| modificador | Ver, crear y modificar |
+| subadmin | Sub-administrador |
+| admin | Acceso total |
+
+> Las cuentas base son fijas: no se pueden eliminar ni cambiar su contraseña. Las claves operativas están en `USUARIOS.txt`; la contraseña de `admin` se solicita al administrador por un canal seguro. Para el uso diario, pida un usuario propio creado desde **Gestionar Usuarios**.
 
 ---
 
@@ -98,6 +100,9 @@ Al ejecutar por primera vez se crean automáticamente estos usuarios:
 
 **"pip no se reconoce como un comando"**
 → Prueba con `python -m pip` en lugar de `pip`.
+
+**Falta `requirements.txt`**
+→ Ejecuta el comando desde la carpeta raíz del proyecto (`C:\Sistema-Policia`).
 
 **Error de importación "No module named 'fpdf'"**
 → Falta instalar fpdf2. Ejecuta `pip install fpdf2` nuevamente.
