@@ -1273,12 +1273,20 @@ def solo_digitos(valor):
     return "".join(c for c in str(valor or "") if c.isdigit())
 
 def normalizar_cedula(valor):
-    """Devuelve 'V-<hasta 8 digitos>' o '' si no hay digitos."""
-    crudos = solo_digitos(valor)
+    """Devuelve 'V/E/J-<hasta 8 digitos>' o '' si no hay digitos."""
+    texto = str(valor or "").strip().upper()
+    prefijo = "V"
+    if len(texto) >= 2 and texto[0] in "VEJ" and texto[1] in "- .":
+        prefijo, texto = texto[0], texto[2:]
+    elif texto[:1] in "VEJ" and texto[1:2].isdigit():
+        prefijo, texto = texto[0], texto[1:]
+    crudos = solo_digitos(texto)
     if not crudos:
         return ""
     digitos = crudos.lstrip("0") or "0"
-    return f"V-{digitos[:8]}"
+    if len(digitos) > 8:
+        raise ValueError("La cédula no puede tener más de 8 dígitos.")
+    return f"{prefijo}-{digitos}"
 
 def dividir_telefono(valor):
     """Separa (prefijo, abonado) de formatos 0412..., +58..., 412...

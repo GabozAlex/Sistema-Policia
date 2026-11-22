@@ -1323,7 +1323,7 @@ class UI:
 
     def _cedula_visible(self, cedula):
         valor = str(cedula or "").strip()
-        if not valor or valor.upper().startswith("V-") or not valor.isdigit():
+        if not valor or "-" in valor or not valor.isdigit():
             return valor
         return f"V-{valor}"
 
@@ -2180,7 +2180,12 @@ class UI:
         return frame
 
     def _validar_cedula(self, propuesto):
-        return all(c.isdigit() or c == "." for c in propuesto) and len(solo_digitos(propuesto)) <= 8
+        texto = str(propuesto or "").strip().upper()
+        if len(texto) >= 2 and texto[0] in "VEJ" and texto[1] in "- .":
+            texto = texto[2:]
+        elif texto[:1] in "VEJ" and texto[1:2].isdigit():
+            texto = texto[1:]
+        return all(c.isdigit() or c == "." for c in texto) and len(solo_digitos(texto)) <= 8
 
     def _validar_nombre(self, propuesto):
         return all(c.isalpha() or c.isspace() or c in "'-." for c in propuesto)
