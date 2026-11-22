@@ -3785,7 +3785,7 @@ class UI:
         self._recalcular_balance()
 
         edades_invalidas = []
-        for idx, fam in enumerate(f.grupo_familiar, start=1):
+        for idx, fam in enumerate(getattr(f, "grupo_familiar", None) or [], start=1):
             self.crear_nuevo_panel_familiar()
             panel, inputs = self.familiares_panels[-1]
             inputs["nombre"].delete(0, END); inputs["nombre"].insert(0, fam.nombre)

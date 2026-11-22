@@ -364,6 +364,104 @@ def main():
             conn.close()
         assert altura == "175", altura
         print("migracion de altura a centimetros OK")
+
+        logic.DB_FILE = os.path.join(tmp, "hijos_incompletos.db")
+        logic._TABLAS_INICIALIZADAS = False
+        completo = crear("V-99200003", "Original", 1)
+        completo.agregar_familiar(logic.Familiar(
+            "Ana", "Prueba", "Hijo/a", "12", "Femenino", "Soltero/a",
+            "Primaria", "Estudiante", "Hogar", "0.00", "Sin observaciones",
+        ))
+        completo.egresos_mensuales = [{
+            "rubro": "Alimentos", "monto": "100", "observacion": "",
+        }]
+        logic.guardar_funcionarios([completo])
+        incompleto = crear("V-99200003", "Actualizado", 1)
+        logic.guardar_funcionarios([incompleto])
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            nombre = conn.execute(
+                "SELECT nombre FROM funcionarios WHERE cedula = 'V-99200003'"
+            ).fetchone()[0]
+            cantidad_familiares = conn.execute(
+                "SELECT COUNT(*) FROM familiares WHERE funcionario_cedula = 'V-99200003'"
+            ).fetchone()[0]
+            cantidad_egresos = conn.execute(
+                "SELECT COUNT(*) FROM egresos_mensuales WHERE funcionario_cedula = 'V-99200003'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert nombre == "Actualizado", nombre
+        assert cantidad_familiares == 1, cantidad_familiares
+        assert cantidad_egresos == 1, cantidad_egresos
+        print("guardado incompleto conserva hijos OK")
+
+        logic.DB_FILE = os.path.join(tmp, "cambio_cedula.db")
+        logic._TABLAS_INICIALIZADAS = False
+        inicial = crear("V-99200004", "Inicial", 1)
+        inicial.agregar_familiar(logic.Familiar(
+            "Luis", "Prueba", "Hijo/a", "10", "Masculino", "Soltero/a",
+            "Primaria", "Estudiante", "Hogar", "0.00", "Sin observaciones",
+        ))
+        inicial.egresos_mensuales = [{
+            "rubro": "Alimentos", "monto": "50", "observacion": "",
+        }]
+        logic.guardar_funcionarios([inicial])
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            conn.execute("PRAGMA foreign_keys = OFF")
+            conn.execute(
+                "UPDATE funcionarios SET cedula = '99200004' WHERE cedula = 'V-99200004'"
+            )
+            conn.execute(
+                "UPDATE familiares SET funcionario_cedula = '99200004' "
+                "WHERE funcionario_cedula = 'V-99200004'"
+            )
+            conn.execute(
+                "UPDATE egresos_mensuales SET funcionario_cedula = '99200004' "
+                "WHERE funcionario_cedula = 'V-99200004'"
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        logic.guardar_funcionarios([crear("V-99200004", "Renombrado", 1)])
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            cantidad_familiares = conn.execute(
+                "SELECT COUNT(*) FROM familiares WHERE funcionario_cedula = 'V-99200004'"
+            ).fetchone()[0]
+            cantidad_egresos = conn.execute(
+                "SELECT COUNT(*) FROM egresos_mensuales WHERE funcionario_cedula = 'V-99200004'"
+            ).fetchone()[0]
+            anteriores = conn.execute(
+                "SELECT COUNT(*) FROM funcionarios WHERE cedula = '99200004'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert cantidad_familiares == 1, cantidad_familiares
+        assert cantidad_egresos == 1, cantidad_egresos
+        assert anteriores == 0, anteriores
+        print("cambio de cedula conserva hijos OK")
+
+        logic.DB_FILE = os.path.join(tmp, "totales.db")
+        logic._TABLAS_INICIALIZADAS = False
+        con_totales = crear("V-99200006", "Totales", 1)
+        con_totales.ingreso_trabajador = "1000"
+        con_totales.ingreso_familiar_adicional = "0"
+        con_totales.egresos_mensuales = [{
+            "rubro": "Alimentos", "monto": "250", "observacion": "",
+        }]
+        logic.guardar_funcionarios([con_totales])
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            totales = conn.execute(
+                "SELECT total_ingreso_familiar, egreso_grupo_familiar, "
+                "disponibilidad_economica FROM funcionarios WHERE cedula = 'V-99200006'"
+            ).fetchone()
+        finally:
+            conn.close()
+        assert totales == ("1000.00", "250.00", "750.00"), totales
+        print("totales recalculados al guardar OK")
     finally:
         logic.DB_FILE = original
         logic._TABLAS_INICIALIZADAS = False

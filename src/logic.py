@@ -745,7 +745,7 @@ class Funcionario():
         self.residencia_pueblo = ""
         self.operadora = ""
         self.genero = ""
-        self.grupo_familiar = []
+        self.grupo_familiar = None
         self.activo = 1
         # Atributos opcionales con valor por defecto para evitar AttributeError
         self.jerarquia = ""
@@ -777,7 +777,7 @@ class Funcionario():
         self.total_ingreso_familiar = "0"
         self.egreso_grupo_familiar = "0"
         self.disponibilidad_economica = "0"
-        self.egresos_mensuales = []
+        self.egresos_mensuales = None
 
     def balance_socioeconomico(self, ingreso_trabajador, ingreso_familiar_adicional,
                                total_ingreso_familiar, egreso_grupo_familiar,
@@ -791,6 +791,8 @@ class Funcionario():
             self.egresos_mensuales = list(egresos)
 
     def agregar_familiar(self, familiar):
+        if self.grupo_familiar is None:
+            self.grupo_familiar = []
         self.grupo_familiar.append(familiar)
 
     def datos_laborales(self, jerarquia, lugar_presta_servicio, tiempo_servicio, salario_mensual):
@@ -964,19 +966,32 @@ def guardar_funcionarios(funcionarios, usuario=None, accion=None, detalle=None):
                 familiares = getattr(f, "grupo_familiar", None)
                 egresos = getattr(f, "egresos_mensuales", None)
                 cambio_cedula = cedula_anterior is not None and cedula_anterior != cedula
-                if cambio_cedula and (familiares is None or egresos is None):
-                    raise ValueError(
-                        "No se puede cambiar la cédula sin definir familiares y egresos."
+                if egresos is None:
+                    cursor.execute(
+                        "SELECT rubro, monto, observacion FROM egresos_mensuales "
+                        "WHERE funcionario_cedula = ?",
+                        (cedula_anterior or cedula,),
                     )
+                    egresos_para_totales = [dict(fila) for fila in cursor.fetchall()]
+                else:
+                    egresos_para_totales = egresos
                 if cambio_cedula:
-                    cursor.execute(
-                        "DELETE FROM egresos_mensuales WHERE funcionario_cedula IN (?, ?)",
-                        (cedula_anterior, cedula),
-                    )
-                    cursor.execute(
-                        "DELETE FROM familiares WHERE funcionario_cedula IN (?, ?)",
-                        (cedula_anterior, cedula),
-                    )
+                    if egresos is not None:
+                        cursor.execute(
+                            "DELETE FROM egresos_mensuales WHERE funcionario_cedula IN (?, ?)",
+                            (cedula_anterior, cedula),
+                        )
+                    if familiares is not None:
+                        cursor.execute(
+                            "DELETE FROM familiares WHERE funcionario_cedula IN (?, ?)",
+                            (cedula_anterior, cedula),
+                        )
+
+                ingreso_trabajador = getattr(f, "ingreso_trabajador", "0") or "0"
+                ingreso_familiar = getattr(f, "ingreso_familiar_adicional", "0") or "0"
+                total_ingreso, egreso_total, disponibilidad = calcular_balance(
+                    ingreso_trabajador, ingreso_familiar, egresos_para_totales
+                )
 
                 valores = (
                     cedula, f.nombre, f.apellido, f.fecha_nacimiento, f.edad, f.telefono,
@@ -998,11 +1013,11 @@ def guardar_funcionarios(funcionarios, usuario=None, accion=None, detalle=None):
                     getattr(f, "servicio_vivienda_disponible", None),
                     getattr(f, "materiales_vivienda", None), getattr(f, "servicio_comunidad", None),
                     getattr(f, "posee_vivienda", None), getattr(f, "tenencia_tierra_otra", None),
-                    getattr(f, "ingreso_trabajador", "0") or "0",
-                    getattr(f, "ingreso_familiar_adicional", "0") or "0",
-                    getattr(f, "total_ingreso_familiar", "0") or "0",
-                    getattr(f, "egreso_grupo_familiar", "0") or "0",
-                    getattr(f, "disponibilidad_economica", "0") or "0",
+                    ingreso_trabajador,
+                    ingreso_familiar,
+                    f"{total_ingreso:.2f}",
+                    f"{egreso_total:.2f}",
+                    f"{disponibilidad:.2f}",
                     activo_val,
                 )
                 if existente:
