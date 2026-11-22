@@ -255,6 +255,23 @@ def ejecutar(root, ui_mod, cap, limite_roundtrip):
     check(len(detalles) == len(set(detalles)), "MEDIO", "Catalogos",
           "Hay direcciones repetidas en el catalogo de estaciones")
 
+    print("Verificando catalogo de Direccion...")
+    pueblos = {r["valor"]: r["detalle"] for r in logic.cargar_catalogo("pueblo")}
+    esperados_pueblos = dict(logic.PUEBLOS_OFICIALES)
+    check(pueblos == esperados_pueblos, "ALTO", "Catalogos",
+          "El catalogo de pueblos/sectores no coincide con la lista de Direccion",
+          f"actuales={len(pueblos)} esperados={len(esperados_pueblos)}")
+    check("Los Millanes (Gómez)" in pueblos and "Los Millanes (Marcano)" in pueblos
+          and "Los Millanes" not in pueblos, "ALTO", "Catalogos",
+          "Los Millanes debe distinguirse por municipio")
+    check("Chacachacare (Macanao)" in pueblos and "Chacachacare (Tubores)" in pueblos,
+          "ALTO", "Catalogos", "Chacachacare debe distinguirse por municipio")
+    check(pueblos.get("Las Guevaras") == "Antonio Díaz", "ALTO", "Catalogos",
+          "Las Guevaras debe pertenecer a Antonio Díaz")
+    check(all(f.residencia_municipio == "Antonio Díaz" for f in todos
+              if f.residencia_pueblo == "Las Guevaras"), "MEDIO", "Catalogos",
+          "Hay registros de Las Guevaras con municipio distinto a Antonio Díaz")
+
     # --- Filtros / Ver inactivos ---
     print("Probando filtros y busqueda...")
     check(len(app.tree.get_children()) == len(activos), "ALTO", "Filtros",

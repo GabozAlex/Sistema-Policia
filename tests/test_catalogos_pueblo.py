@@ -36,6 +36,16 @@ def main():
 
         logic.agregar_catalogo("municipio", "Municipio Temporal")
         assert "Municipio Temporal" in logic.valores_catalogo("municipio")
+
+        semilla = {r["valor"]: r["detalle"] for r in logic.cargar_catalogo("pueblo")}
+        for valor, detalle in logic.PUEBLOS_OFICIALES:
+            assert semilla.get(valor) == detalle, (valor, detalle, semilla.get(valor))
+        assert semilla["Los Millanes (Gómez)"] == "Gómez"
+        assert semilla["Los Millanes (Marcano)"] == "Marcano"
+        assert semilla["Chacachacare (Macanao)"] == "Península de Macanao"
+        assert semilla["Chacachacare (Tubores)"] == "Tubores"
+        assert semilla["Las Guevaras"] == "Antonio Díaz"
+        assert "Los Millanes" not in semilla and "Chacachacare" not in semilla
         print("catálogo de pueblos con municipio OK")
     finally:
         logic.DB_FILE = original
