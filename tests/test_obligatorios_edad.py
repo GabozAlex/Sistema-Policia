@@ -116,16 +116,16 @@ def main():
             root.update()
 
             assert app._validar_edad_familiar("")
-            for v in ("1", "01", "200"):
+            for v in ("1", "01", "120"):
                 assert app._validar_edad_familiar(v), v
-            for v in ("0", "201", "-1", "1.5", "a", " 1", "²", "1000", "0001"):
+            for v in ("0", "121", "200", "201", "-1", "1.5", "a", " 1", "²", "1000", "0001"):
                 assert not app._validar_edad_familiar(v), v
             assert app._edad_familiar_valida("")
-            assert app._edad_familiar_valida("200")
-            assert not app._edad_familiar_valida("201")
+            assert app._edad_familiar_valida("120")
+            assert not app._edad_familiar_valida("121")
             assert app._normalizar_edad_familiar("01") == "1"
             assert app._normalizar_edad_familiar("") == ""
-            assert app._normalizar_edad_familiar("201") == ""
+            assert app._normalizar_edad_familiar("121") == ""
             print("edad familiar validacion OK")
 
             llenar_requeridos(app)
@@ -155,15 +155,15 @@ def main():
             assert inputs["edad"].get() == ""
             inputs["edad"].insert(0, "0")
             assert inputs["edad"].get() == ""
-            inputs["edad"].insert(0, "200")
-            assert inputs["edad"].get() == "200"
+            inputs["edad"].insert(0, "120")
+            assert inputs["edad"].get() == "120"
             inputs["edad"].delete(0, "end")
             root.update()
             print("edad familiar teclado OK")
 
             app.input_telefono.delete(0, "end"); app.input_telefono.insert(0, "-")
             falt = app._faltantes_obligatorios()
-            assert "Datos personales: Telefono" in falt, falt
+            assert "Datos personales: Teléfono" in falt, falt
             app.input_telefono.delete(0, "end"); app.input_telefono.insert(0, "1234567")
 
             inputs["nombre"].delete(0, "end")
@@ -181,7 +181,7 @@ def main():
             avisos["warn"].clear()
             app.guardar_funcionario()
             assert avisos["warn"], avisos
-            assert "Familiar #1: Edad (1 a 200)" in avisos["warn"][-1][1]
+            assert "Familiar #1: Edad (1 a 120)" in avisos["warn"][-1][1]
             assert not [f for f in logic.cargar_funcionarios(incluir_inactivos=True)
                         if f.cedula == CEDULA_NORM]
             inputs["edad"].config(
@@ -203,12 +203,15 @@ def main():
                 falt = app._faltantes_obligatorios()
                 assert "Plan Vivienda: Pueblo del terreno" in falt, falt
                 app.input_pueblo.set(pueblos_viv[0])
+            falt = app._faltantes_obligatorios()
+            assert "Plan Vivienda: Ubicación del terreno" in falt, falt
+            app.input_ubicacion_terreno.insert(0, "Sector Centro")
             assert app._faltantes_obligatorios() == [], app._faltantes_obligatorios()
             app.posee_terreno.set("NO")
 
             app.posee_vivienda.set("SI")
             falt = app._faltantes_obligatorios()
-            assert "Plan Vivienda: Condicion de la vivienda" in falt, falt
+            assert "Plan Vivienda: Condición de la vivienda" in falt, falt
             app.input_condicion_vivienda.set(logic.valores_catalogo("condicion_vivienda")[0])
             assert app._faltantes_obligatorios() == [], app._faltantes_obligatorios()
             app.posee_vivienda.set("NO")

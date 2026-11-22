@@ -56,19 +56,21 @@ def main():
             app.mostrar_registrar_usuario()
             root.update()
 
-            for v in ("", "0", "1", "9", "10"):
-                assert app._validar_entero_0_10(v), v
-            for v in ("-1", "11", "100", "1.5", "a", " 2"):
-                assert not app._validar_entero_0_10(v), v
+            for v in ("", "0", "1", "4", "5"):
+                assert app._validar_entero_0_5(v), v
+            for v in ("-1", "6", "11", "100", "1.5", "a", " 2"):
+                assert not app._validar_entero_0_5(v), v
             assert not hasattr(app, "input_otros") and not hasattr(app, "input_especificacion")
-            set_entry(app, "input_num_sala", "11")
+            set_entry(app, "input_num_sala", "6")
             assert app.input_num_sala.get() == ""
             set_entry(app, "input_num_sala", "")
             print("ambientes validacion OK")
 
             assert list(app.input_tenencia_tierra_otra.cget("values")) == OTRA
             assert list(app.input_tiempo_ocupacion.cget("values")) == TIEMPO
-            assert app.input_tenencia_tierra_otra.master.winfo_ismapped()
+            assert app.tenencia_tierra.get() == "NO"
+            assert app.organismo_publico.get() == "NO" and app.organismo_privado.get() == "NO"
+            assert not app.input_tenencia_tierra_otra.master.winfo_ismapped()
             app.tenencia_tierra.set("Propia")
             root.update()
             assert not app.input_tenencia_tierra_otra.master.winfo_ismapped()
@@ -118,6 +120,8 @@ def main():
             app.input_municipio.set(mun_viv)
             app._filtrar_pueblos()
             app.input_pueblo.set(pueblo_viv)
+            app.input_ubicacion_terreno.delete(0, "end")
+            app.input_ubicacion_terreno.insert(0, "Sector Centro")
             app.posee_vivienda.set("SI")
             app.input_condicion_vivienda.set(logic.valores_catalogo("condicion_vivienda")[0])
             app.gestion_organismo.set("SI")
@@ -148,6 +152,7 @@ def main():
             assert not avisos["warn"] and not avisos["error"], avisos
             f = next(x for x in logic.cargar_funcionarios(incluir_inactivos=True) if x.cedula == CEDULA_NORM)
             assert f.municipio == mun_viv and f.pueblo == pueblo_viv
+            assert f.ubicacion_terreno == "Sector Centro"
             assert f.condicion_vivienda == logic.valores_catalogo("condicion_vivienda")[0]
             assert f.organismo_publico == "Otra" and f.organismo_publico_otro == "Fundacion X"
             assert f.organismo_privado == "Otra" and f.organismo_privado_otro == "Banco Y"
@@ -181,7 +186,7 @@ def main():
             f2 = next(x for x in logic.cargar_funcionarios(incluir_inactivos=True) if x.cedula == CEDULA_NORM)
             assert f2.municipio == "" and f2.pueblo == ""
             assert f2.condicion_vivienda == ""
-            assert f2.organismo_publico == "" and f2.organismo_privado == ""
+            assert f2.organismo_publico == "NO" and f2.organismo_privado == "NO"
             assert f2.organismo_publico_otro == "" and f2.organismo_privado_otro == ""
             assert f2.fecha_gestion == ""
             assert f2.tenencia_tierra == "Propia" and f2.tenencia_tierra_otra == ""
@@ -206,12 +211,23 @@ def main():
             assert app.organismo_publico.get() == "" and app.organismo_privado.get() == ""
             assert app.input_fecha_gestion.get() == ""
             assert app.input_tenencia_tierra_otra.get() == ""
-            assert app.input_tiempo_ocupacion.get() == ""
+            assert app.input_tiempo_ocupacion.get() == "2 años"
+            assert "2 años" in app.input_tiempo_ocupacion.cget("values")
             assert app.input_num_sala.get() == ""
             assert app.input_num_sala_comedor.get() == ""
             assert app.input_num_cocina.get() == "2"
             assert app.input_num_lavadero.get() == "1"
-            assert app.input_num_garaje_estacionamiento.get() == "10"
+            assert app.input_num_garaje_estacionamiento.get() == ""
+
+            f_legacy.estado_vivienda("Otra", "", "Más de 20 años", "", "", "")
+            f_legacy.tenencia_tierra_otra = "Documento privado"
+            app._cargar_datos_en_formulario(f_legacy)
+            root.update()
+            assert app.tenencia_tierra.get() == "Otra"
+            assert app.input_tenencia_tierra_otra.get() == "Documento privado"
+            assert "Documento privado" in app.input_tenencia_tierra_otra.cget("values")
+            assert app.input_tiempo_ocupacion.get() == "Más de 20 años"
+            assert "Más de 20 años" in app.input_tiempo_ocupacion.cget("values")
             print("legado y limpieza al abrir OK")
 
     finally:

@@ -38,14 +38,18 @@ def main():
         root.update()
 
         entradas = [app._estado_entries[clave] for clave in CLAVES]
-        posiciones = {entrada.winfo_x() for entrada in entradas}
+        celdas = [entrada.master for entrada in entradas]
+        columnas = {int(celda.grid_info()["column"]) for celda in celdas}
+        filas = {int(celda.grid_info()["row"]) for celda in celdas}
         anchos = {entrada.winfo_width() for entrada in entradas}
 
-        assert len(posiciones) == 1, posiciones
+        assert columnas == {0, 1, 2}, columnas
+        assert filas == {0, 1, 2, 3}, filas
         assert len(anchos) == 1, anchos
         assert next(iter(anchos)) > 0, anchos
-        assert all(entrada.grid_info()["column"] == 1 for entrada in entradas)
+        assert all(int(entrada.cget("width")) == 8 for entrada in entradas)
         assert all(str(entrada.cget("justify")) == "center" for entrada in entradas)
+        assert all(entrada.winfo_ismapped() for entrada in entradas)
 
         print("alineacion ambientes OK")
     finally:

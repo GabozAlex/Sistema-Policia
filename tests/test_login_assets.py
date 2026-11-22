@@ -34,6 +34,13 @@ def main():
         try:
             app = ui_mod.UI(root)
             root.update()
+            app.input_contrasena.insert(0, "secreto")
+            app._alternar_contrasena()
+            assert app.input_contrasena.cget("show") == ""
+            assert app.btn_ver_contrasena.cget("text") == "Ocultar"
+            app._alternar_contrasena()
+            assert app.input_contrasena.cget("show") == "*"
+            assert app.btn_ver_contrasena.cget("text") == "Ver"
             assert app._logo_login_photo is not None
             assert app._logo_sidebar_photo is not None
             assert app._logo_sidebar_photo.width() <= 64

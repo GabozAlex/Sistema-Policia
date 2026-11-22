@@ -60,6 +60,18 @@ def main():
                        if w.cget("text") == "*" and str(w.cget("fg")) == app.danger])
         assert despues == antes + 3, (antes, despues)
 
+        app._ir_a_faltante(("laboral", "laborales", app.input_tiempo_servicio))
+        root.update()
+        assert app.notebook.select() == str(app.tab_laborales)
+
+        app.posee_terreno.set("")
+        item = next((x for x in app._faltantes_detallados()
+                     if x[0] == "Plan Vivienda: Terreno propio"), None)
+        assert item is not None and item[2] is not None, item
+        app._ir_a_faltante(item)
+        root.update()
+        assert app.notebook.select() == str(app.tab_vivienda_plan)
+
         print("etiquetas obligatorias OK")
     finally:
         root.destroy()
