@@ -348,7 +348,7 @@ class UI:
         opciones.setdefault("state", "readonly")
         return ttk.Combobox(parent, values=valores, **opciones)
 
-    def _boton(self, parent, texto, comando, variante="primary", **opciones):
+    def _boton(self, parent, texto, comando, variante="primary", icon="", **opciones):
         paletas = {
             "primary": (self.primary, "white", self.primary_hover),
             "accent": (self.accent, self.primary, self.accent_hover),
@@ -362,8 +362,8 @@ class UI:
         opciones.setdefault("relief", "flat")
         opciones.setdefault("borderwidth", 0)
         opciones.setdefault("cursor", "hand2")
-        boton = Button(parent, text=texto, bg=bg, fg=fg,
-                       activebackground=hover, activeforeground=fg,
+        boton = Button(parent, text=f"{icon}  {texto}" if icon else texto,
+                       bg=bg, fg=fg, activebackground=hover, activeforeground=fg,
                        command=comando, **opciones)
         boton._variante = (bg, hover)
         boton._fg = fg
@@ -828,7 +828,7 @@ class UI:
                                  fg=self.danger, anchor=W)
         self.label_error.grid(row=4, column=0, sticky=EW, pady=(0, 8))
 
-        Button(frame, text="Iniciar Sesión", font=(FONT, 12, "bold"), bg=self.accent, fg=self.primary,
+        Button(frame, text="→  Iniciar Sesión", font=(FONT, 12, "bold"), bg=self.accent, fg=self.primary,
                activebackground=self.accent_hover, activeforeground=self.primary, relief="flat", borderwidth=0,
                cursor="hand2", command=self.verificar_login).grid(
                     row=5, column=0, sticky=EW, ipady=7)
@@ -840,7 +840,7 @@ class UI:
         Label(pie, text=texto_footer,
               font=(FONT, 8), bg=self.sidebar_bg, fg="#e6edf7").pack(side=BOTTOM, pady=15)
 
-        self._login_salir = Button(pie, text="Salir", font=(FONT, 10), bg=self.danger, fg="white",
+        self._login_salir = Button(pie, text="✕  Salir", font=(FONT, 10), bg=self.danger, fg="white",
                                    activebackground=self.danger_hover, activeforeground="white",
                                    relief="flat", borderwidth=0,
                                    command=self.root.quit, cursor="hand2")
@@ -1183,8 +1183,9 @@ class UI:
         bar.pack(fill=X, pady=(0, 15))
 
         if self._puede("crear"):
-            self._boton(bar, "+ Nuevo Funcionario", self.mostrar_registrar_usuario,
-                        "accent", font=(FONT, 10, "bold")).pack(side=LEFT, padx=10, pady=8, ipady=5)
+            self._boton(bar, "Nuevo Funcionario", self.mostrar_registrar_usuario,
+                        "accent", icon="＋",
+                        font=(FONT, 10, "bold")).pack(side=LEFT, padx=10, pady=8, ipady=5)
 
         Label(bar, text="Buscar:", font=(FONT, 10), bg=self.bg_card, fg=self.text).pack(side=LEFT, padx=(20, 5))
         self.input_busqueda = Entry(bar, font=(FONT, 10), relief="solid", borderwidth=1,
@@ -1194,7 +1195,7 @@ class UI:
         self.input_busqueda.bind("<KeyRelease>", self._programar_busqueda)
 
         self._boton(bar, "Buscar", self.buscar_funcionario,
-                    "primary").pack(side=LEFT, padx=5, pady=8, ipady=4)
+                    "primary", icon="◎").pack(side=LEFT, padx=5, pady=8, ipady=4)
 
         self.mostrar_inactivos_var = IntVar(value=1 if self.mostrar_inactivos else 0)
         Checkbutton(bar, text="Ver inactivos", font=(FONT, 9), variable=self.mostrar_inactivos_var,
@@ -1207,22 +1208,22 @@ class UI:
         action_bar.pack(fill=X, pady=(0, 10))
 
         self.btn_ver = self._boton(action_bar, "Ver Datos", self.ver_funcionario,
-                                   "primary")
+                                   "primary", icon="▤")
         self.btn_ver.pack(side=LEFT, padx=5, pady=5, ipady=5)
         self.btn_editar = None
         self.btn_desactivar = None
         self.btn_restaurar = None
         if self._puede("modificar"):
             self.btn_editar = self._boton(action_bar, "Editar", self.editar_funcionario,
-                                          "accent")
+                                          "accent", icon="✎")
             self.btn_editar.pack(side=LEFT, padx=5, pady=5, ipady=5)
         if self._puede("eliminar"):
             self.btn_desactivar = self._boton(action_bar, "Desactivar", self.desactivar_funcionario,
-                                              "danger")
+                                              "danger", icon="⊘")
             self.btn_desactivar.pack(side=LEFT, padx=5, pady=5, ipady=5)
         if self.usuario_rol in ("admin", "subadmin"):
             self.btn_restaurar = self._boton(action_bar, "Restaurar", self.restaurar_funcionario,
-                                             "success")
+                                             "success", icon="↻")
             self.btn_restaurar.pack(side=LEFT, padx=5, pady=5, ipady=5)
         self.label_resultados = Label(action_bar, text="", font=(FONT, 9),
                                       bg=self.bg_card, fg=self.text_sec)
@@ -1557,18 +1558,18 @@ class UI:
         Label(scroll_frame, text="", bg=self.bg_card).pack(pady=10)
 
         self._boton(btn_left, "Imprimir Ficha", lambda: self.imprimir_ficha(func),
-                    "primary").pack(side=LEFT, padx=5, ipady=5)
+                    "primary", icon="⎙").pack(side=LEFT, padx=5, ipady=5)
         if self._puede("modificar") and activo:
             self._boton(btn_left, "Editar", lambda: self.editar_funcionario(cedula),
-                        "warning").pack(side=LEFT, padx=5, ipady=5)
+                        "warning", icon="✎").pack(side=LEFT, padx=5, ipady=5)
         if self._puede("eliminar") and activo:
             self._boton(btn_left, "Desactivar", lambda: self.desactivar_funcionario(cedula, self._imprimir_content),
-                        "danger").pack(side=LEFT, padx=5, ipady=5)
+                        "danger", icon="⊘").pack(side=LEFT, padx=5, ipady=5)
         if self.usuario_rol in ("admin", "subadmin") and not activo:
             self._boton(btn_left, "Restaurar", lambda: self.restaurar_funcionario(cedula, self._imprimir_content),
-                        "success").pack(side=LEFT, padx=5, ipady=5)
+                        "success", icon="↻").pack(side=LEFT, padx=5, ipady=5)
         self._boton(btn_right, "Volver", self.mostrar_pagina_principal,
-                    "muted").pack(side=RIGHT, padx=5, ipady=5)
+                    "muted", icon="←").pack(side=RIGHT, padx=5, ipady=5)
 
     def _clear_imprimir_frame(self):
         if hasattr(self, '_imprimir_content') and self._imprimir_content:

@@ -15,6 +15,21 @@ def main():
     root = tk.Tk()
     try:
         app = ui_mod.UI(root)
+        textos = []
+
+        def recolectar(widget):
+            try:
+                valor = widget.cget("text")
+                if valor:
+                    textos.append(str(valor))
+            except Exception:
+                pass
+            for hijo in widget.winfo_children():
+                recolectar(hijo)
+
+        recolectar(root)
+        assert any(t.startswith("→") and "Iniciar Sesión" in t for t in textos)
+        assert any(t.startswith("✕") and "Salir" in t for t in textos)
         for geometria in ("1024x700", "1366x768"):
             root.geometry(geometria)
             root.update()
