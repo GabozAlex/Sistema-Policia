@@ -18,7 +18,7 @@ import ui as ui_mod
 def crear_funcionario():
     f = logic.Funcionario(
         "TEST001", "Prueba", "Test", "15/05/1985", "41", "1234567",
-        "75.5", "1.75", "Soltero/a", "Calle 1, Casa 2, Centro",
+        "75.5", "175", "Soltero/a", "Calle 1, Casa 2, Centro",
     )
     f.operadora = "412"
     f.genero = "Masculino"
@@ -67,6 +67,10 @@ def main():
                 mock.patch.object(ui_mod.messagebox, "showerror") as error:
             directorio = os.path.join(tmp, "SistemaPolicia", "exportaciones")
 
+            personales = dict(app._secciones_ficha(f))["Datos Personales"]
+            assert ("Peso (kg)", "75.5") in personales
+            assert ("Altura (cm)", "175") in personales
+
             ruta_txt = app.guardar_txt_ficha(f)
             assert ruta_txt and os.path.exists(ruta_txt), ruta_txt
             assert stat.S_IMODE(os.stat(directorio).st_mode) == 0o700
@@ -77,6 +81,8 @@ def main():
                 contenido = archivo.read()
             assert "FICHA DE FUNCIONARIO" in contenido
             assert "Cédula: TEST001" in contenido
+            assert "Peso (kg): 75.5" in contenido
+            assert "Altura (cm): 175" in contenido
             assert "Ubicación Terreno: Sector Centro" in contenido
             assert "Posee Vivienda: SI" in contenido
             assert "Especifique Tenencia: Documento privado" in contenido

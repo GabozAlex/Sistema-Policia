@@ -131,7 +131,7 @@ def _generar_funcionario(rng, indice, catalogos, pueblos):
     prefijo = rng.choice([p["prefijo"] for p in cat["operadora"]])
     telefono = f"{rng.randint(0, 9)}{rng.randint(0, 9)}{rng.randint(0, 9)}{rng.randint(0, 9999):04d}"
     peso = f"{rng.uniform(55, 100):.1f}"
-    altura = f"{rng.uniform(1.50, 1.95):.2f}"
+    altura = str(rng.randint(150, 195))
     estado_civil = rng.choice(cat["estado_civil"])
 
     municipio_res = rng.choice(cat["municipio"])
@@ -359,7 +359,7 @@ def _completar_legacy(catalogos, pueblos):
         {
             "cedula": "TEST001", "nombre": "Prueba", "apellido": "Test",
             "genero": "Masculino", "fecha_nacimiento": "15/05/1985",
-            "telefono": "1234567", "peso": "75.5", "altura": "1.75",
+            "telefono": "1234567", "peso": "75.5", "altura": "175",
             "indice": 0, "tiempo_servicio": "10 años", "salario": "850.00",
             "adicional": "150.00", "organismo_publico": "INAVI",
             "organismo_privado": "Entidad Bancaria",
@@ -369,7 +369,7 @@ def _completar_legacy(catalogos, pueblos):
         {
             "cedula": "V-123", "nombre": "Juan", "apellido": "Perez",
             "genero": "Masculino", "fecha_nacimiento": "10/08/1990",
-            "telefono": "7654321", "peso": "80.0", "altura": "1.80",
+            "telefono": "7654321", "peso": "80.0", "altura": "180",
             "indice": 1, "tiempo_servicio": "6 años", "salario": "650.00",
             "adicional": "120.00", "organismo_publico": "Gobernacion",
             "organismo_privado": "Empresa Promotora",

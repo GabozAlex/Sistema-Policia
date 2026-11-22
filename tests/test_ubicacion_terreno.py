@@ -39,7 +39,7 @@ def main():
 
         f = logic.Funcionario(
             "V-99999991", "Ubicacion", "Prueba", "15/05/1985", "41",
-            "1234567", "75.5", "1.75", "Soltero/a", "Calle 1, Casa 2, Centro",
+            "1234567", "75.5", "175", "Soltero/a", "Calle 1, Casa 2, Centro",
         )
         f.terreno_propio = "SI"
         f.ubicacion_terreno = "Sector Norte"

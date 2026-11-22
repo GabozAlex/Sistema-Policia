@@ -211,6 +211,38 @@ LUGAR_SERVICIO_MAPEO = {
 }
 
 
+def normalizar_altura_cm(valor):
+    texto = str(valor or "").strip().replace(",", ".")
+    if not texto:
+        return ""
+    try:
+        numero = float(texto)
+    except (TypeError, ValueError):
+        return texto
+    if not math.isfinite(numero) or numero <= 0:
+        return texto
+    if numero < 3:
+        numero *= 100
+    centimetros = int(round(numero))
+    if 50 <= centimetros <= 250:
+        return str(centimetros)
+    return texto
+
+
+def _migrar_alturas(cursor):
+    cursor.execute(
+        "SELECT cedula, altura FROM funcionarios "
+        "WHERE altura IS NOT NULL AND TRIM(altura) <> ''"
+    )
+    for cedula, valor in cursor.fetchall():
+        normalizado = normalizar_altura_cm(valor)
+        if normalizado and normalizado != str(valor).strip().replace(",", "."):
+            cursor.execute(
+                "UPDATE funcionarios SET altura = ? WHERE cedula = ?",
+                (normalizado, cedula),
+            )
+
+
 def _crear_tablas():
     global _TABLAS_INICIALIZADAS
     if _TABLAS_INICIALIZADAS:
@@ -411,6 +443,8 @@ def _crear_tablas():
             "ALTER TABLE funcionarios ADD COLUMN disponibilidad_economica TEXT DEFAULT '0'",
             "ALTER TABLE funcionarios ADD COLUMN operadora TEXT",
             "ALTER TABLE funcionarios ADD COLUMN genero TEXT",
+            "ALTER TABLE funcionarios ADD COLUMN peso TEXT",
+            "ALTER TABLE funcionarios ADD COLUMN altura TEXT",
             "ALTER TABLE funcionarios ADD COLUMN residencia_municipio TEXT",
             "ALTER TABLE funcionarios ADD COLUMN residencia_pueblo TEXT",
             "ALTER TABLE funcionarios ADD COLUMN municipio TEXT",
@@ -434,6 +468,7 @@ def _crear_tablas():
                     raise
         cursor.execute("UPDATE funcionarios SET activo = 1 WHERE activo IS NULL")
         cursor.execute("UPDATE catalogos SET activo = 1 WHERE activo IS NULL")
+        _migrar_alturas(cursor)
         cursor.execute(
             "DELETE FROM familiares WHERE funcionario_cedula NOT IN "
             "(SELECT cedula FROM funcionarios)"

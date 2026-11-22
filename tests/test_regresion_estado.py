@@ -66,6 +66,12 @@ def main():
             set_entry(app, "input_num_sala", "")
             print("ambientes validacion OK")
 
+            for v in ("", "50", "175", "250"):
+                assert app._validar_altura(v), v
+            for v in ("1.75", "251", "1750", "abc", "175.5"):
+                assert not app._validar_altura(v), v
+            print("altura en cm validacion OK")
+
             assert list(app.input_tenencia_tierra_otra.cget("values")) == OTRA
             assert list(app.input_tiempo_ocupacion.cget("values")) == TIEMPO
             assert app.tenencia_tierra.get() == "NO"
@@ -104,7 +110,7 @@ def main():
             app.input_operadora.set("412")
             app.input_telefono.delete(0, "end"); app.input_telefono.insert(0, "1234567")
             app.input_peso.insert(0, "70")
-            app.input_altura.insert(0, "1.75")
+            app.input_altura.insert(0, "175")
             app.input_estado_civil.set(logic.valores_catalogo("estado_civil")[0])
             app.input_genero.set("Masculino")
             app.input_residencia_municipio.set(mun_per)
@@ -146,6 +152,21 @@ def main():
             }
             for attr, val in valores.items():
                 set_entry(app, attr, val)
+
+            avisos["warn"].clear()
+            app.input_altura.configure(validate="none")
+            set_entry(app, "input_altura", "251")
+            app.guardar_funcionario()
+            root.update()
+            assert any("Altura" in titulo for titulo, _ in avisos["warn"]), avisos
+            assert not any(f.cedula == CEDULA_NORM
+                           for f in logic.cargar_funcionarios(incluir_inactivos=True))
+            avisos["warn"].clear()
+            set_entry(app, "input_altura", "175")
+            app.input_altura.configure(
+                validate="key",
+                validatecommand=(root.register(app._validar_altura), "%P"),
+            )
 
             app.guardar_funcionario()
             root.update()

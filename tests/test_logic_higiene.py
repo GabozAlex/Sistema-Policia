@@ -15,7 +15,7 @@ import logic
 def crear(cedula, nombre, activo):
     f = logic.Funcionario(
         cedula, nombre, "Prueba", "15/05/1985", "41", "1234567",
-        "75.5", "1.75", "Soltero/a", "Calle 1, Casa 2, Centro",
+        "75.5", "175", "Soltero/a", "Calle 1, Casa 2, Centro",
     )
     f.activo = activo
     return f
@@ -333,6 +333,37 @@ def main():
         assert len(filas) == 2 and ("V-99200002", "Canonical") in filas, filas
         assert egresos == 1 and familiares == 0, (egresos, familiares)
         print("cedula canonica unica e hijos coherentes OK")
+
+        logic.DB_FILE = os.path.join(tmp, "alturas_legacy.db")
+        logic._TABLAS_INICIALIZADAS = False
+        logic.guardar_funcionarios([crear("V-61000001", "Altura", 1)])
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            conn.execute("UPDATE funcionarios SET altura = '1.75' WHERE cedula = 'V-61000001'")
+            conn.commit()
+        finally:
+            conn.close()
+        logic._TABLAS_INICIALIZADAS = False
+        logic._crear_tablas()
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            altura = conn.execute(
+                "SELECT altura FROM funcionarios WHERE cedula = 'V-61000001'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert altura == "175", altura
+        logic._TABLAS_INICIALIZADAS = False
+        logic._crear_tablas()
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            altura = conn.execute(
+                "SELECT altura FROM funcionarios WHERE cedula = 'V-61000001'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert altura == "175", altura
+        print("migracion de altura a centimetros OK")
     finally:
         logic.DB_FILE = original
         logic._TABLAS_INICIALIZADAS = False

@@ -17,7 +17,7 @@ import ui as ui_mod
 def crear(cedula, nombre, apellido):
     f = logic.Funcionario(
         cedula, nombre, apellido, "15/05/1985", "41", "1234567",
-        "75.5", "1.75", "Soltero/a", "Calle 1, Casa 2, Centro",
+        "75.5", "175", "Soltero/a", "Calle 1, Casa 2, Centro",
     )
     f.activo = 1
     return f

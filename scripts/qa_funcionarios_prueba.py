@@ -226,6 +226,16 @@ def ejecutar(root, ui_mod, cap, limite_roundtrip):
         check(bool(f.egresos_mensuales), "MEDIO", "Legacy",
               f"{cedula} no tiene egresos cargados")
 
+    print("Verificando alturas en centimetros...")
+    alturas = [str(getattr(f, "altura", "") or "").strip() for f in todos
+               if str(getattr(f, "altura", "") or "").strip()]
+    check(all(a.isdigit() and 50 <= int(a) <= 250 for a in alturas),
+          "ALTO", "Unidades", "Hay alturas fuera de 50-250 cm",
+          f"ejemplos={alturas[:8]}")
+    legacy = por_cedula("V-1")
+    check(legacy is not None and legacy.altura == "175", "MEDIO", "Unidades",
+          "La altura legacy V-1 no quedo en 175 cm")
+
     print("Verificando catalogos de sedes y jerarquias...")
     jerarquias = logic.valores_catalogo("jerarquia")
     check(jerarquias == logic.JERARQUIAS_OFICIALES, "ALTO", "Catalogos",

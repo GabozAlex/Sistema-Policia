@@ -32,7 +32,7 @@ def textos(widget, salida):
 def crear_funcionario():
     f = logic.Funcionario(
         "V-70000001", "Ficha", "Prueba", "15/05/1985", "41", "1234567",
-        "75.5", "1.75", "Soltero/a", "Calle 1, Casa 2, Centro",
+        "75.5", "175", "Soltero/a", "Calle 1, Casa 2, Centro",
     )
     f.plan_vivienda("SI", "Sector Centro", "Propia", "Arismendi", "Atamo",
                     "Vivienda", "INAVI", "Entidad Bancaria", "SI", "01/01/2026")
@@ -62,6 +62,8 @@ def main():
         textos(app._ficha_scroll_frame, contenido)
         assert contenido.count("Fecha de Gestión") == 1, contenido
         assert contenido.count("Fecha Gestión") == 0, contenido
+        assert "Peso (kg)" in contenido, contenido
+        assert "Altura (cm)" in contenido, contenido
 
         ancho_canvas = app._ficha_canvas.winfo_width()
         ancho_contenido = app._ficha_scroll_frame.winfo_width()

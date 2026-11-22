@@ -22,7 +22,8 @@ from logic import (Funcionario, Familiar, cargar_funcionarios, guardar_funcionar
                    cargar_catalogo, valores_catalogo, detalle_de_lugar, lugar_por_detalle,
                    cargar_operadoras, agregar_catalogo, eliminar_catalogo,
                    agregar_operadora, eliminar_operadora,
-                   normalizar_cedula, dividir_telefono, solo_digitos)
+                    normalizar_cedula, normalizar_altura_cm, dividir_telefono,
+                    solo_digitos)
 
 
 def _activar_dpi():
@@ -1459,8 +1460,8 @@ class UI:
             ("Género", getattr(func, "genero", "") or ""),
             ("Estado Civil", func.estado_civil or ""),
             ("Teléfono", self._telefono_completo(func)),
-            ("Peso", func.peso or ""),
-            ("Altura", func.altura or ""),
+            ("Peso (kg)", func.peso or ""),
+            ("Altura (cm)", func.altura or ""),
         ]
         self._crear_field_grid(scroll_frame, fields)
 
@@ -1672,8 +1673,8 @@ class UI:
                 ("Género", getattr(func, "genero", "") or ""),
                 ("Estado Civil", func.estado_civil or ""),
                 ("Teléfono", self._telefono_completo(func)),
-                ("Peso", func.peso or ""),
-                ("Altura", func.altura or ""),
+                ("Peso (kg)", func.peso or ""),
+                ("Altura (cm)", func.altura or ""),
                 ("Municipio", getattr(func, "residencia_municipio", "") or ""),
                 ("Pueblo/Sector", getattr(func, "residencia_pueblo", "") or ""),
                 ("Dirección", func.residencia or ""),
@@ -2212,7 +2213,11 @@ class UI:
         return self._validar_decimal(propuesto, 3, 1)
 
     def _validar_altura(self, propuesto):
-        return self._validar_decimal(propuesto, 1, 2)
+        if propuesto == "":
+            return True
+        if not propuesto.isdigit() or len(propuesto) > 3:
+            return False
+        return len(propuesto) < 3 or 50 <= int(propuesto) <= 250
 
     def _normalizar_decimal(self, entry):
         valor = entry.get().strip().replace(",", ".")
@@ -2584,7 +2589,7 @@ class UI:
 
         # Fila 3: altura, estado civil y genero
         self.input_altura = campo(
-            5, 0, "Altura (m):",
+            5, 0, "Altura (cm):",
             validate="key", validatecommand=(self.root.register(self._validar_altura), "%P"))
         self.input_altura.bind("<FocusOut>", lambda e: self._normalizar_decimal(self.input_altura))
 
@@ -3491,8 +3496,16 @@ class UI:
 
         telefono = solo_digitos(self.input_telefono.get())
 
+        altura = self.input_altura.get().strip()
+        if altura:
+            altura = normalizar_altura_cm(altura)
+            if not altura.isdigit() or not 50 <= int(altura) <= 250:
+                self._mensaje("showwarning", "Altura inválida",
+                              "Ingrese la altura en centímetros (50 a 250).",
+                              parent=self.root)
+                return
+
         peso = self.input_peso.get().strip().replace(",", ".")
-        altura = self.input_altura.get().strip().replace(",", ".")
 
         f = Funcionario(
             cedula, self.input_nombre.get().strip(), self.input_apellido.get().strip(),
@@ -3631,7 +3644,7 @@ class UI:
         self.input_telefono.insert(0, self._formatear_telefono(abonado))
 
         self.input_peso.delete(0, END); self.input_peso.insert(0, f.peso)
-        self.input_altura.delete(0, END); self.input_altura.insert(0, f.altura)
+        self.input_altura.delete(0, END); self.input_altura.insert(0, normalizar_altura_cm(f.altura))
         self.input_estado_civil.set(f.estado_civil)
         self.input_genero.set(getattr(f, "genero", "") or "")
         self.input_municipio.set(f.municipio or "")
