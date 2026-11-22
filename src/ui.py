@@ -823,23 +823,15 @@ class UI:
                                       highlightbackground=self.border, highlightthickness=1, highlightcolor=self.accent)
         self.input_contrasena.grid(row=3, column=0, sticky=EW, pady=(0, 18), ipady=5, ipadx=6)
         self.input_contrasena.bind("<Return>", lambda e: self.verificar_login())
-        self._contrasena_visible = False
-        self.btn_ver_contrasena = Button(
-            frame, text="Ver", font=(FONT, 8, "bold"), bg=self.bg_card, fg=self.text_sec,
-            activebackground=self.bg_card, activeforeground=self.accent, relief="flat",
-            borderwidth=0, highlightthickness=0, cursor="hand2",
-            command=self._alternar_contrasena,
-        )
-        self.btn_ver_contrasena.grid(row=3, column=1, padx=(6, 0), sticky=W)
 
         self.label_error = Label(frame, text="", font=(FONT, 9), bg=self.bg_card,
                                  fg=self.danger, anchor=W)
-        self.label_error.grid(row=4, column=0, columnspan=2, sticky=EW, pady=(0, 8))
+        self.label_error.grid(row=4, column=0, sticky=EW, pady=(0, 8))
 
         Button(frame, text="Iniciar Sesión", font=(FONT, 12, "bold"), bg=self.accent, fg=self.primary,
                activebackground=self.accent_hover, activeforeground=self.primary, relief="flat", borderwidth=0,
                cursor="hand2", command=self.verificar_login).grid(
-                   row=5, column=0, columnspan=2, sticky=EW, ipady=7)
+                    row=5, column=0, sticky=EW, ipady=7)
 
         modo = "MODO PRUEBA" if __import__('os').environ.get("DB_MODE") == "test" else ""
         texto_footer = f"\u00a9 {__import__('datetime').datetime.now().year} Sistema Policial v1.0. Todos los derechos reservados."
@@ -853,12 +845,6 @@ class UI:
                                    relief="flat", borderwidth=0,
                                    command=self.root.quit, cursor="hand2")
         self._login_salir.pack(side=BOTTOM, pady=(0, 10))
-
-    def _alternar_contrasena(self):
-        self._contrasena_visible = not getattr(self, "_contrasena_visible", False)
-        self.input_contrasena.configure(show="" if self._contrasena_visible else "*")
-        self.btn_ver_contrasena.configure(text="Ocultar" if self._contrasena_visible else "Ver")
-        self.input_contrasena.focus_set()
 
     def verificar_login(self):
         u = self.input_usuario.get()
