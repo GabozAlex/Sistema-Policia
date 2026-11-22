@@ -272,6 +272,21 @@ def ejecutar(root, ui_mod, cap, limite_roundtrip):
               if f.residencia_pueblo == "Las Guevaras"), "MEDIO", "Catalogos",
           "Hay registros de Las Guevaras con municipio distinto a Antonio Díaz")
 
+    print("Verificando catálogo de profesiones y oficios...")
+    profesiones = {r["valor"]: r["detalle"] for r in logic.cargar_catalogo("profesion")}
+    esperadas_profesiones = dict(logic.PROFESIONES_OFICIOS_OFICIALES)
+    check(profesiones == esperadas_profesiones, "ALTO", "Catalogos",
+          "El catálogo de profesiones/oficios no coincide con la lista oficial",
+          f"actuales={len(profesiones)} esperados={len(esperadas_profesiones)}")
+    usados_profesiones = [
+        (fam.profesion_oficio or "").strip()
+        for f in todos for fam in getattr(f, "grupo_familiar", [])
+        if (fam.profesion_oficio or "").strip()
+    ]
+    check(all(v in profesiones for v in usados_profesiones), "ALTO", "Catalogos",
+          "Hay familiares con profesiones/oficios fuera del catálogo",
+          f"ejemplos={sorted(set(usados_profesiones) - set(profesiones))[:5]}")
+
     # --- Filtros / Ver inactivos ---
     print("Probando filtros y busqueda...")
     check(len(app.tree.get_children()) == len(activos), "ALTO", "Filtros",

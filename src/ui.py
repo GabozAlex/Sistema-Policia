@@ -3415,7 +3415,7 @@ class UI:
         inputs["nivel_educacion"] = make_combobox(
             4, "Nivel Educación:", 0, valores_catalogo("nivel_educacion"))
         inputs["profesion"] = make_combobox(
-            4, "Profesión:", 2, valores_catalogo("profesion"))
+            4, "Profesión/Oficio:", 2, valores_catalogo("profesion"))
         inputs["lugar_trabajo"] = make_campo(4, "Lugar Trabajo:", 4)
         inputs["ingreso_mensual"] = make_campo(6, "Ingreso Mensual (Bs.):", 0)
         inputs["ingreso_mensual"].config(
@@ -4029,17 +4029,23 @@ class UI:
         def crear_tab_catalogo(tipo, titulo):
             tab = crear_pagina(titulo)
             es_pueblo = tipo == "pueblo"
-            con_detalle = tipo in ("lugar_servicio", "pueblo")
+            es_profesion = tipo == "profesion"
+            con_detalle = tipo in ("lugar_servicio", "pueblo", "profesion")
 
             cols = ("valor", "detalle") if con_detalle else ("valor",)
             titulos = {
                 "valor": "Pueblo/Sector" if es_pueblo
-                else ("Estación" if con_detalle else "Valor")
+                else ("Profesión/Oficio" if es_profesion
+                      else ("Estación" if con_detalle else "Valor"))
             }
             anchos = {"valor": 620}
             if con_detalle:
-                titulos["detalle"] = "Municipio" if es_pueblo else "Dirección"
-                anchos = {"valor": 190, "detalle": 430}
+                titulos["detalle"] = (
+                    "Municipio" if es_pueblo
+                    else ("Categoría" if es_profesion else "Dirección")
+                )
+                anchos = ({"valor": 320, "detalle": 300} if es_profesion
+                          else {"valor": 190, "detalle": 430})
             tree = self._crear_tabla(
                 tab, cols, titulos=titulos, anchos=anchos,
                 height=12, padx=10, pady=(10, 4),
@@ -4069,13 +4075,20 @@ class UI:
                         return
                     campos = [("valor", "Pueblo/Sector:"),
                               ("detalle", "Municipio:", municipios)]
+                    mensaje_detalle = "El municipio es obligatorio."
+                elif es_profesion:
+                    campos = [("valor", "Profesión/Oficio:"),
+                              ("detalle", "Categoría:")]
+                    mensaje_detalle = "La categoría es obligatoria."
                 elif con_detalle:
                     campos = [("valor", "Valor:"), ("detalle", "Dirección:")]
+                    mensaje_detalle = "El municipio es obligatorio."
                 else:
                     campos = [("valor", "Valor:")]
+                    mensaje_detalle = ""
                 datos = pedir_datos(
                     titulo, campos,
-                    mensaje_detalle="El municipio es obligatorio.",
+                    mensaje_detalle=mensaje_detalle,
                 )
                 if not datos:
                     return
@@ -4165,7 +4178,7 @@ class UI:
         crear_tab_catalogo("lugar_servicio", "Estaciones Policiales")
         crear_tab_catalogo("parentesco", "Parentesco")
         crear_tab_catalogo("nivel_educacion", "Nivel de Educación")
-        crear_tab_catalogo("profesion", "Profesión")
+        crear_tab_catalogo("profesion", "Profesiones y Oficios")
         crear_tab_catalogo("condicion_vivienda", "Condición Vivienda")
         crear_tab_catalogo("municipio", "Municipios")
         crear_tab_catalogo("pueblo", "Pueblos/Sectores")
