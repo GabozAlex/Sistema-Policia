@@ -923,6 +923,14 @@ def cargar_funcionarios(incluir_inactivos=False, cedula=None):
     return funcionarios
 
 
+def _texto_auditable(valor, limite=120):
+    texto = "" if valor is None else str(valor)
+    texto = " ".join(texto.split())
+    if len(texto) > limite:
+        return texto[:limite] + "..."
+    return texto
+
+
 def guardar_funcionarios(funcionarios, usuario=None, accion=None, detalle=None):
     _crear_tablas()
     columnas = (
@@ -944,11 +952,12 @@ def guardar_funcionarios(funcionarios, usuario=None, accion=None, detalle=None):
     cursor = conn.cursor()
     try:
         with conn:
-            cursor.execute("SELECT cedula, activo FROM funcionarios")
+            cursor.execute("SELECT * FROM funcionarios")
             existentes = {
                 normalizar_cedula(row["cedula"]): row for row in cursor.fetchall()
             }
             vistos = set()
+            detalles_auditoria = []
             for f in funcionarios:
                 cedula = normalizar_cedula(f.cedula)
                 if not cedula:
@@ -1033,6 +1042,22 @@ def guardar_funcionarios(funcionarios, usuario=None, accion=None, detalle=None):
                         valores,
                     )
 
+                cambios = []
+                if existente:
+                    for columna, nuevo in zip(columnas, valores):
+                        anterior = existente[columna]
+                        if (_texto_auditable(anterior) != _texto_auditable(nuevo)):
+                            cambios.append(
+                                f"{columna}: '{_texto_auditable(anterior)}' -> "
+                                f"'{_texto_auditable(nuevo)}'"
+                            )
+                else:
+                    cambios.append(f"alta de cedula {cedula}")
+                if egresos is not None:
+                    cambios.append(f"egresos_mensuales: {len(egresos)} registro(s)")
+                if familiares is not None:
+                    cambios.append(f"familiares: {len(familiares)} registro(s)")
+
                 if egresos is not None:
                     _guardar_egresos_cursor(cursor, cedula, egresos)
                 if familiares is not None:
@@ -1052,7 +1077,11 @@ def guardar_funcionarios(funcionarios, usuario=None, accion=None, detalle=None):
                             fam.profesion_oficio, fam.lugar_trabajo,
                             fam.ingreso_mensual, fam.observacion,
                         ))
-            _registrar_auditoria_cursor(cursor, usuario, accion, detalle)
+                resumen = "Cambios: " + "; ".join(cambios) if cambios else "Sin cambios"
+                base = (detalle or "").strip()
+                detalles_auditoria.append(f"{base} | {resumen}" if base else resumen)
+            detalle_auditoria = " || ".join(detalles_auditoria) if detalles_auditoria else detalle
+            _registrar_auditoria_cursor(cursor, usuario, accion, detalle_auditoria)
     finally:
         conn.close()
 
@@ -1061,24 +1090,38 @@ def eliminar_funcionario(cedula, usuario=None):
     _crear_tablas()
     with _connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("UPDATE funcionarios SET activo = 0 WHERE cedula = ?", (cedula,))
-        _registrar_auditoria_cursor(
-            cursor, usuario, "ELIMINAR",
-            f"Funcionario cedula {cedula} marcado como inactivo",
+        cursor.execute(
+            "UPDATE funcionarios SET activo = 0 "
+            "WHERE cedula = ? AND COALESCE(activo, 1) != 0",
+            (cedula,),
         )
+        cambiados = cursor.rowcount
+        if cambiados:
+            _registrar_auditoria_cursor(
+                cursor, usuario, "ELIMINAR",
+                f"Funcionario cedula {cedula} marcado como inactivo",
+            )
         conn.commit()
+        return cambiados > 0
 
 
 def restaurar_funcionario(cedula, usuario=None):
     _crear_tablas()
     with _connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("UPDATE funcionarios SET activo = 1 WHERE cedula = ?", (cedula,))
-        _registrar_auditoria_cursor(
-            cursor, usuario, "RESTAURAR",
-            f"Funcionario cedula {cedula} restaurado",
+        cursor.execute(
+            "UPDATE funcionarios SET activo = 1 "
+            "WHERE cedula = ? AND COALESCE(activo, 1) != 1",
+            (cedula,),
         )
+        cambiados = cursor.rowcount
+        if cambiados:
+            _registrar_auditoria_cursor(
+                cursor, usuario, "RESTAURAR",
+                f"Funcionario cedula {cedula} restaurado",
+            )
         conn.commit()
+        return cambiados > 0
 
 
 # --- Usuarios ---
@@ -1203,7 +1246,7 @@ def obtener_auditoria(limite=100):
     _crear_tablas()
     with _connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM auditoria ORDER BY fecha DESC LIMIT ?", (limite,))
+        cursor.execute("SELECT * FROM auditoria ORDER BY fecha DESC, id DESC LIMIT ?", (limite,))
         rows = cursor.fetchall()
     return [{"id": r["id"], "usuario": r["usuario"], "accion": r["accion"],
              "detalle": r["detalle"], "fecha": r["fecha"]} for r in rows]
@@ -1271,15 +1314,84 @@ def agregar_catalogo(tipo, valor, detalle="", usuario=None):
         )
         conn.commit()
 
+def _texto_clave(valor):
+    return " ".join(str(valor or "").strip().lower().split())
+
+
+def _usos_catalogo_cursor(cursor, tipo, valor, detalle=""):
+    valor_clave = _texto_clave(valor)
+    detalle_clave = _texto_clave(detalle)
+    if not valor_clave:
+        return ""
+    objetivos = [valor_clave]
+    if detalle_clave and detalle_clave != valor_clave:
+        objetivos.append(detalle_clave)
+    marcadores = ", ".join("?" for _ in objetivos)
+
+    if tipo == "municipio":
+        cantidad = cursor.execute(
+            "SELECT COUNT(*) FROM catalogos WHERE tipo = 'pueblo' "
+            f"AND lower(trim(COALESCE(detalle, ''))) IN ({marcadores})",
+            objetivos,
+        ).fetchone()[0]
+        if cantidad:
+            return f"tiene {cantidad} pueblo(s)/sector(es) asociado(s)"
+
+    columnas_funcionario = {
+        "estado_civil": ("estado_civil",),
+        "jerarquia": ("jerarquia",),
+        "lugar_servicio": ("lugar_presta_servicio",),
+        "condicion_vivienda": ("condicion_vivienda",),
+        "municipio": ("municipio", "residencia_municipio"),
+        "pueblo": ("pueblo", "residencia_pueblo"),
+    }.get(tipo, ())
+    if columnas_funcionario:
+        condiciones = " OR ".join(
+            f"lower(trim(COALESCE({columna}, ''))) IN ({marcadores})"
+            for columna in columnas_funcionario
+        )
+        cantidad = cursor.execute(
+            f"SELECT COUNT(*) FROM funcionarios WHERE {condiciones}",
+            objetivos * len(columnas_funcionario),
+        ).fetchone()[0]
+        if cantidad:
+            return f"está asignado a {cantidad} funcionario(s)"
+
+    columna_familiar = {
+        "parentesco": "parentesco",
+        "nivel_educacion": "nivel_educacion",
+        "profesion": "profesion_oficio",
+    }.get(tipo)
+    if columna_familiar:
+        cantidad = cursor.execute(
+            "SELECT COUNT(*) FROM familiares "
+            f"WHERE lower(trim(COALESCE({columna_familiar}, ''))) = ?",
+            (valor_clave,),
+        ).fetchone()[0]
+        if cantidad:
+            return f"está asignado a {cantidad} familiar(es)"
+    return ""
+
+
 def eliminar_catalogo(tipo, valor, usuario=None):
     _crear_tablas()
     with _connection() as conn:
         cursor = conn.cursor()
+        registro = cursor.execute(
+            "SELECT detalle FROM catalogos WHERE tipo = ? AND valor = ?", (tipo, valor)
+        ).fetchone()
+        if registro is not None:
+            uso = _usos_catalogo_cursor(cursor, tipo, valor, registro["detalle"] or "")
+            if uso:
+                raise ValueError(f"No se puede eliminar '{valor}': {uso}.")
         cursor.execute("DELETE FROM catalogos WHERE tipo = ? AND valor = ?", (tipo, valor))
-        _registrar_auditoria_cursor(
-            cursor, usuario, "ELIMINAR_CATALOGO", f"{tipo}: {valor}"
-        )
+        eliminados = cursor.rowcount
+        if eliminados:
+            _registrar_auditoria_cursor(
+                cursor, usuario, "ELIMINAR_CATALOGO", f"{tipo}: {valor}"
+            )
         conn.commit()
+        return eliminados > 0
 
 
 # --- Normalizacion de cedula y telefono ---
@@ -1350,11 +1462,29 @@ def eliminar_operadora(prefijo, usuario=None):
     _crear_tablas()
     with _connection() as conn:
         cursor = conn.cursor()
+        prefijo = solo_digitos(prefijo)
+        usados = 0
+        for fila in cursor.execute("SELECT operadora, telefono FROM funcionarios").fetchall():
+            operadora = (fila["operadora"] or "").strip()
+            prefijo_telefono = solo_digitos(fila["telefono"])[:3]
+            if operadora == prefijo or (
+                not (len(operadora) == 3 and operadora.isdigit())
+                and prefijo_telefono == prefijo
+            ):
+                usados += 1
+        if usados:
+            raise ValueError(
+                f"No se puede eliminar la operadora '{prefijo}': "
+                f"está asignada a {usados} funcionario(s)."
+            )
         cursor.execute("DELETE FROM operadora_prefijos WHERE prefijo = ?", (prefijo,))
-        _registrar_auditoria_cursor(
-            cursor, usuario, "ELIMINAR_OPERADORA", prefijo
-        )
+        eliminados = cursor.rowcount
+        if eliminados:
+            _registrar_auditoria_cursor(
+                cursor, usuario, "ELIMINAR_OPERADORA", prefijo
+            )
         conn.commit()
+        return eliminados > 0
 
 
 ROLES = {

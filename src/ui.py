@@ -4155,7 +4155,11 @@ class UI:
                     return
                 if not self._mensaje("askyesno","Confirmar", f"¿Eliminar '{valor}'?", parent=win):
                     return
-                eliminar_catalogo(tipo, valor, usuario=self.usuario_actual)
+                try:
+                    eliminar_catalogo(tipo, valor, usuario=self.usuario_actual)
+                except ValueError as exc:
+                    self._mensaje("showwarning", "No se puede eliminar", str(exc), parent=win)
+                    return
                 refrescar()
 
             barra = Frame(tab, bg=self.bg_card)
@@ -4228,7 +4232,11 @@ class UI:
                 return
             if not self._mensaje("askyesno","Confirmar", f"¿Eliminar el prefijo {prefijo}?", parent=win):
                 return
-            eliminar_operadora(prefijo, usuario=self.usuario_actual)
+            try:
+                eliminar_operadora(prefijo, usuario=self.usuario_actual)
+            except ValueError as exc:
+                self._mensaje("showwarning", "No se puede eliminar", str(exc), parent=win)
+                return
             refrescar_op()
 
         barra_op = Frame(tab_op, bg=self.bg_card)

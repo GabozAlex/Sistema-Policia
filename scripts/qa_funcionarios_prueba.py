@@ -88,7 +88,7 @@ def snapshot(f):
     datos["familiares"] = [
         {**{c: str(getattr(fam, c, "") or "") for c in FAM_TEXT},
          "ingreso_mensual": _num(getattr(fam, "ingreso_mensual", "0"))}
-        for fam in getattr(f, "grupo_familiar", [])
+        for fam in (getattr(f, "grupo_familiar", None) or [])
     ]
     datos["egresos"] = {
         e.get("rubro", ""): (_num(e.get("monto", "0")), e.get("observacion", "") or "")
@@ -280,7 +280,7 @@ def ejecutar(root, ui_mod, cap, limite_roundtrip):
           f"actuales={len(profesiones)} esperados={len(esperadas_profesiones)}")
     usados_profesiones = [
         (fam.profesion_oficio or "").strip()
-        for f in todos for fam in getattr(f, "grupo_familiar", [])
+        for f in todos for fam in (getattr(f, "grupo_familiar", None) or [])
         if (fam.profesion_oficio or "").strip()
     ]
     check(all(v in profesiones for v in usados_profesiones), "ALTO", "Catalogos",

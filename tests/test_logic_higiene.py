@@ -21,6 +21,15 @@ def crear(cedula, nombre, activo):
     return f
 
 
+def espera_valor_error(fragmento, funcion, *args, **kwargs):
+    try:
+        funcion(*args, **kwargs)
+    except ValueError as exc:
+        assert fragmento in str(exc), str(exc)
+        return
+    raise AssertionError(f"Se esperaba ValueError con '{fragmento}'")
+
+
 def main():
     for valor, esperado in (
         ("", 0.0), ("0", 0.0), ("1500", 1500.0), ("1500,50", 1500.5),
@@ -462,6 +471,107 @@ def main():
             conn.close()
         assert totales == ("1000.00", "250.00", "750.00"), totales
         print("totales recalculados al guardar OK")
+
+        logic.DB_FILE = os.path.join(tmp, "auditoria_diff.db")
+        logic._TABLAS_INICIALIZADAS = False
+        logic.guardar_funcionarios([crear("V-99300001", "Antes", 1)],
+                                   usuario="tester", accion="CREAR", detalle="Alta")
+        editado = crear("V-99300001", "Despues", 1)
+        editado.ingreso_trabajador = "900"
+        logic.guardar_funcionarios([editado], usuario="tester", accion="MODIFICAR",
+                                   detalle="Edicion")
+        filas = logic.obtener_auditoria(limite=10)
+        assert filas[0]["accion"] == "MODIFICAR", filas
+        assert "nombre: 'Antes' -> 'Despues'" in filas[0]["detalle"], filas[0]
+        assert "ingreso_trabajador: '0' -> '900'" in filas[0]["detalle"], filas[0]
+        print("auditoria con diferencias de cambio OK")
+
+        assert logic.eliminar_funcionario("V-99999999", usuario="tester") is False
+        assert logic.eliminar_funcionario("V-99300001", usuario="tester") is True
+        assert logic.eliminar_funcionario("V-99300001", usuario="tester") is False
+        assert logic.restaurar_funcionario("V-99300001", usuario="tester") is True
+        assert logic.restaurar_funcionario("V-99300001", usuario="tester") is False
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            eliminar_auditorias = conn.execute(
+                "SELECT COUNT(*) FROM auditoria WHERE accion = 'ELIMINAR'"
+            ).fetchone()[0]
+            restaurar_auditorias = conn.execute(
+                "SELECT COUNT(*) FROM auditoria WHERE accion = 'RESTAURAR'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert eliminar_auditorias == 1, eliminar_auditorias
+        assert restaurar_auditorias == 1, restaurar_auditorias
+        print("auditoria de baja/restauracion solo con cambios OK")
+
+        logic.DB_FILE = os.path.join(tmp, "catalogos_uso.db")
+        logic._TABLAS_INICIALIZADAS = False
+        logic.agregar_catalogo("municipio", "Municipio Protegido")
+        logic.agregar_catalogo("pueblo", "Pueblo Hijo", "Municipio Protegido")
+        espera_valor_error(
+            "pueblo(s)/sector(es)",
+            logic.eliminar_catalogo, "municipio", "Municipio Protegido", "tester",
+        )
+        assert "Municipio Protegido" in logic.valores_catalogo("municipio")
+
+        logic.agregar_catalogo("estado_civil", "Estado En Uso Prueba")
+        usuario_catalogo = crear("V-99300002", "Usa Catalogo", 1)
+        usuario_catalogo.estado_civil = "Estado En Uso Prueba"
+        logic.guardar_funcionarios([usuario_catalogo])
+        espera_valor_error(
+            "funcionario(s)", logic.eliminar_catalogo,
+            "estado_civil", "Estado En Uso Prueba", "tester",
+        )
+        assert "Estado En Uso Prueba" in logic.valores_catalogo("estado_civil")
+
+        logic.agregar_catalogo("estado_civil", "Estado Libre")
+        assert logic.eliminar_catalogo("estado_civil", "Estado Libre", "tester") is True
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            borrados_auditados = conn.execute(
+                "SELECT COUNT(*) FROM auditoria WHERE accion = 'ELIMINAR_CATALOGO'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert borrados_auditados == 1, borrados_auditados
+        print("catalogos en uso no se eliminan OK")
+
+        logic.agregar_operadora("991", "Operadora Protegida", usuario="tester")
+        usuario_operadora = crear("V-99300003", "Usa Operadora", 1)
+        usuario_operadora.telefono = "991123456"
+        usuario_operadora.operadora = "991"
+        logic.guardar_funcionarios([usuario_operadora])
+        espera_valor_error(
+            "funcionario(s)", logic.eliminar_operadora, "991", "tester",
+        )
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            operadora_auditada = conn.execute(
+                "SELECT COUNT(*) FROM auditoria WHERE accion = 'ELIMINAR_OPERADORA'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert operadora_auditada == 0, operadora_auditada
+        print("operadora en uso no se elimina OK")
+
+        logic.DB_FILE = os.path.join(tmp, "auditoria_orden.db")
+        logic._TABLAS_INICIALIZADAS = False
+        logic._crear_tablas()
+        conn = sqlite3.connect(logic.DB_FILE)
+        try:
+            for detalle in ("primero", "segundo", "tercero"):
+                conn.execute(
+                    "INSERT INTO auditoria (usuario, accion, detalle, fecha) "
+                    "VALUES ('u', 'PRUEBA', ?, '2026-01-01 00:00:00')",
+                    (detalle,),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+        ordenados = [fila["detalle"] for fila in logic.obtener_auditoria(limite=5)]
+        assert ordenados == ["tercero", "segundo", "primero"], ordenados
+        print("auditoria ordenada por fecha e id OK")
     finally:
         logic.DB_FILE = original
         logic._TABLAS_INICIALIZADAS = False
