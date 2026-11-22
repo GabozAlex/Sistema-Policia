@@ -1967,13 +1967,14 @@ class UI:
         self._crear_tab_balance()
 
         self._boton(acciones, "Limpiar Campos", self.limpiar_campos,
-                    "warning").pack(side=LEFT, padx=(0, 6), ipady=3)
+                    "warning", icon="⌫").pack(side=LEFT, padx=(0, 6), ipady=3)
         self._boton(acciones, "Cancelar", self._cancelar_formulario,
-                    "muted").pack(side=LEFT, ipady=3)
+                    "muted", icon="✕").pack(side=LEFT, ipady=3)
         Label(acciones, text="Ctrl+S guardar   ·   Esc cancelar",
               font=(FONT, 9), bg=self.bg, fg=self.text_sec).pack(side=LEFT, padx=12)
         self._boton(acciones, "Guardar Funcionario", self.guardar_funcionario,
-                    "success", font=(FONT, 10, "bold")).pack(side=RIGHT, ipady=3)
+                    "success", icon="✓",
+                    font=(FONT, 10, "bold")).pack(side=RIGHT, ipady=3)
 
         self._instalar_deteccion_cambios()
 
@@ -3167,7 +3168,7 @@ class UI:
         Label(pie, text="Los campos en gris se calculan automáticamente.",
               font=(FONT, 9), bg=self.bg_card, fg=self.text_sec).pack(side=LEFT)
         self._boton(pie, "Actualizar totales", self._recalcular_balance,
-                    "primary").pack(side=RIGHT, ipady=2)
+                    "primary", icon="↻").pack(side=RIGHT, ipady=2)
 
         f = self._tarjeta_seccion(sf, "Distribución del Ingreso Real Familiar (Egresos Mensuales)")
         Label(f, text="Doble clic sobre un rubro para registrar monto y observación. El total de egresos se actualiza solo.",
@@ -3285,8 +3286,8 @@ class UI:
 
         footer_fam = Frame(p, bg=self.bg)
         footer_fam.pack(side=BOTTOM, fill=X, padx=19, pady=(8, 12))
-        self._boton(footer_fam, "+ Agregar Familiar", self.crear_nuevo_panel_familiar,
-                    "primary").pack(side=LEFT, ipady=3)
+        self._boton(footer_fam, "Agregar Familiar", self.crear_nuevo_panel_familiar,
+                    "primary", icon="＋").pack(side=LEFT, ipady=3)
 
         canvas_container = Frame(p, bg=self.bg_card)
         canvas_container.pack(fill=BOTH, expand=True, padx=19)

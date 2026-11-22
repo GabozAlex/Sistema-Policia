@@ -37,6 +37,24 @@ def main():
         app.tab_vivienda_plan.master.select(app.tab_vivienda_estado)
         root.update()
 
+        textos = []
+
+        def recolectar(widget):
+            try:
+                valor = widget.cget("text")
+                if valor:
+                    textos.append(str(valor))
+            except Exception:
+                pass
+            for hijo in widget.winfo_children():
+                recolectar(hijo)
+
+        recolectar(root)
+        for esperado in ("⌫  Limpiar Campos", "✕  Cancelar",
+                         "✓  Guardar Funcionario", "↻  Actualizar totales",
+                         "＋  Agregar Familiar"):
+            assert esperado in textos, esperado
+
         entradas = [app._estado_entries[clave] for clave in CLAVES]
         celdas = [entrada.master for entrada in entradas]
         columnas = {int(celda.grid_info()["column"]) for celda in celdas}
