@@ -90,6 +90,17 @@ Usa una base de datos separada para no afectar los datos reales:
 DB_MODE=test python3 src/ui.py
 ```
 
+## Pruebas
+
+Instale las dependencias de desarrollo y ejecute la suite con un display virtual:
+
+```bash
+pip install -r requirements-dev.txt
+xvfb-run -a pytest -q tests
+```
+
+Cada script de `tests/test_*.py` se ejecuta en un subproceso aislado; `tests/conftest.py` copia y restaura ambas bases de datos antes y después de cada prueba.
+
 ## Estructura del Proyecto
 
 ```

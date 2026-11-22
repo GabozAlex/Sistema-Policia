@@ -17,16 +17,12 @@ import ui as ui_mod
 
 
 def buscar(widget, condicion, salida):
-    try:
-        if widget.winfo_exists() and condicion(widget):
-            salida.append(widget)
-    except Exception:
-        pass
-    try:
-        for hijo in widget.winfo_children():
-            buscar(hijo, condicion, salida)
-    except Exception:
-        pass
+    if not widget.winfo_exists():
+        return
+    if condicion(widget):
+        salida.append(widget)
+    for hijo in widget.winfo_children():
+        buscar(hijo, condicion, salida)
 
 
 def boton(parent, texto):
