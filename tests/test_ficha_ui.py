@@ -34,6 +34,7 @@ def crear_funcionario():
         "V-70000001", "Ficha", "Prueba", "15/05/1985", "41", "1234567",
         "75.5", "175", "Soltero/a", "Calle 1, Casa 2, Centro",
     )
+    f.datos_laborales("Oficial", "La Asunción (Arismendi)", "10 años", "850.00")
     f.plan_vivienda("SI", "Sector Centro", "Propia", "Arismendi", "Atamo",
                     "Vivienda", "INAVI", "Entidad Bancaria", "SI", "01/01/2026")
     f.estado_vivienda("Propia", "Sala:1, Dormitorios:2", "De 5 a 10 años",
@@ -64,6 +65,9 @@ def main():
         assert contenido.count("Fecha Gestión") == 0, contenido
         assert "Peso (kg)" in contenido, contenido
         assert "Altura (cm)" in contenido, contenido
+        esperado = ("Estación Policial Municipio Arismendi — "
+                    "La Asunción (Arismendi)")
+        assert esperado in contenido, contenido
 
         ancho_canvas = app._ficha_canvas.winfo_width()
         ancho_contenido = app._ficha_scroll_frame.winfo_width()
@@ -75,6 +79,7 @@ def main():
                        for clave, _ in secciones["Datos Laborales"])
         assert any(clave == "Fecha Gestión"
                    for clave, _ in secciones["Plan Vivienda"])
+        assert ("Lugar Servicio", esperado) in secciones["Datos Laborales"]
         print("ficha sin duplicado y ancho responsive OK")
 
         app.mostrar_ayuda()

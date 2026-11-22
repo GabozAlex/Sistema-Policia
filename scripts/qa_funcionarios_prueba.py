@@ -306,6 +306,13 @@ def ejecutar(root, ui_mod, cap, limite_roundtrip):
     app.mostrar_pagina_principal()
     app.mostrar_inactivos = False
     target = activos[0]
+    lugar = (target.lugar_presta_servicio or "").strip()
+    nombre_lugar = logic.lugar_por_detalle(lugar)
+    esperado_lugar = f"{nombre_lugar} — {lugar}" if nombre_lugar != lugar else lugar
+    secciones_target = dict(app._secciones_ficha(target))
+    check(("Lugar Servicio", esperado_lugar) in secciones_target["Datos Laborales"],
+          "ALTO", "Ficha", "La ficha no muestra nombre y direccion de la estacion",
+          f"esperado={esperado_lugar!r}")
     app.input_busqueda.delete(0, "end")
     app.input_busqueda.insert(0, target.nombre)
     app.buscar_funcionario()

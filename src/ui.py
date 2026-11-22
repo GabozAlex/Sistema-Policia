@@ -1481,7 +1481,8 @@ class UI:
 
         laboral_fields = [
             ("Jerarquia", getattr(func, "jerarquia", "") or ""),
-            ("Lugar de Servicio", getattr(func, "lugar_presta_servicio", "") or ""),
+            ("Lugar de Servicio", self._lugar_servicio_visible(
+                getattr(func, "lugar_presta_servicio", ""))),
             ("Tiempo de Servicio", getattr(func, "tiempo_servicio", "") or ""),
             ("Salario Mensual (Bs.)", getattr(func, "salario_mensual", "") or ""),
         ]
@@ -1662,6 +1663,15 @@ class UI:
     def _monto_ficha(self, valor):
         return self._formatear_monto(valor) or "0.00"
 
+    def _lugar_servicio_visible(self, valor):
+        detalle = (valor or "").strip()
+        if not detalle:
+            return ""
+        nombre = lugar_por_detalle(detalle)
+        if nombre == detalle:
+            return detalle
+        return f"{nombre} — {detalle}"
+
     def _secciones_ficha(self, func):
         secciones = [
             ("Datos Personales", [
@@ -1681,7 +1691,8 @@ class UI:
             ]),
             ("Datos Laborales", [
                 ("Jerarquia", func.jerarquia or ""),
-                ("Lugar Servicio", func.lugar_presta_servicio or ""),
+                ("Lugar Servicio", self._lugar_servicio_visible(
+                    func.lugar_presta_servicio)),
                 ("Tiempo Servicio", func.tiempo_servicio or ""),
                 ("Salario Mensual (Bs.)", self._monto_ficha(func.salario_mensual)),
             ]),

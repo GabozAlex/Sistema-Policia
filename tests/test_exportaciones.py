@@ -67,9 +67,13 @@ def main():
                 mock.patch.object(ui_mod.messagebox, "showerror") as error:
             directorio = os.path.join(tmp, "SistemaPolicia", "exportaciones")
 
-            personales = dict(app._secciones_ficha(f))["Datos Personales"]
+            secciones = dict(app._secciones_ficha(f))
+            personales = secciones["Datos Personales"]
             assert ("Peso (kg)", "75.5") in personales
             assert ("Altura (cm)", "175") in personales
+            estacion = ("Estación Policial Municipio Arismendi — "
+                        "La Asunción (Arismendi)")
+            assert ("Lugar Servicio", estacion) in secciones["Datos Laborales"]
 
             ruta_txt = app.guardar_txt_ficha(f)
             assert ruta_txt and os.path.exists(ruta_txt), ruta_txt
@@ -83,6 +87,7 @@ def main():
             assert "Cédula: TEST001" in contenido
             assert "Peso (kg): 75.5" in contenido
             assert "Altura (cm): 175" in contenido
+            assert f"Lugar Servicio: {estacion}" in contenido
             assert "Ubicación Terreno: Sector Centro" in contenido
             assert "Posee Vivienda: SI" in contenido
             assert "Especifique Tenencia: Documento privado" in contenido
