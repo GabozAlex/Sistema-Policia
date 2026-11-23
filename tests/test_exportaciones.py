@@ -153,7 +153,7 @@ def main():
                                      "Guardar TXT"], menu.comandos
             assert menu.popup is not None
             assert not menu.destroy_llamado
-            assert "<Unmap>" in menu.bindings
+            assert "<Unmap>" not in menu.bindings
         print("exportaciones PDF/TXT OK")
     finally:
         try:

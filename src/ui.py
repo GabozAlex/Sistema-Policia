@@ -233,6 +233,7 @@ class UI:
         self._login_bg_photo = None
         self._login_bg_label = None
         self._login_bg_after = None
+        self._menu_exportacion = None
 
         self._logo_login_photo = self._cargar_logo_login()
         self._logo_sidebar_photo = self._cargar_logo(64, solo_con_pillow=True)
@@ -1817,6 +1818,21 @@ class UI:
             self._mensaje("showerror","Error", f"No se pudo guardar el archivo:\n{e}", parent=self.root)
             return None
 
+    def _cerrar_menu_exportacion(self, menu=None):
+        actual = self._menu_exportacion
+        objetivo = menu if menu is not None else actual
+        if objetivo is not None:
+            try:
+                objetivo.grab_release()
+            except Exception:
+                pass
+            try:
+                objetivo.destroy()
+            except Exception:
+                pass
+        if actual is objetivo:
+            self._menu_exportacion = None
+
     def imprimir_ficha(self, func):
         def imprimir():
             import platform, subprocess, tempfile, threading
@@ -1851,16 +1867,16 @@ class UI:
             except Exception as e:
                 self._mensaje("showerror","Error", f"No se pudo imprimir:\n{e}")
 
+        self._cerrar_menu_exportacion()
         menu = Menu(self.root, tearoff=0, font=(FONT, 10), bg=self.bg_card, fg=self.text, activebackground=self.primary, activeforeground="white")
+        self._menu_exportacion = menu
         menu.add_command(label="Imprimir (Sistema)", command=imprimir)
         menu.add_command(label="Exportar PDF", command=lambda: self.exportar_pdf_ficha(func))
         menu.add_command(label="Guardar TXT", command=lambda: self.guardar_txt_ficha(func))
-        menu.bind("<Unmap>", lambda event: (menu.grab_release(), menu.destroy()))
         try:
             menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
         except Exception:
-            menu.grab_release()
-            menu.destroy()
+            self._cerrar_menu_exportacion(menu)
             raise
 
     def desactivar_funcionario(self, cedula=None, frame_actual=None):
