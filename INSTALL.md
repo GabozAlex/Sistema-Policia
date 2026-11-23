@@ -77,6 +77,18 @@ Para volver al modo normal, cierra y vuelve a abrir el cmd antes de ejecutar.
 
 ---
 
+## Exportación de Fichas
+
+Desde la ficha de un funcionario, pulsa **Imprimir Ficha** y elige **Exportar PDF** o **Guardar TXT**. Los archivos se guardan en:
+
+```text
+%USERPROFILE%\SistemaPolicia\exportaciones
+```
+
+La carpeta se crea automáticamente la primera vez que exportas.
+
+---
+
 ## Usuarios del Sistema
 
 Al ejecutar por primera vez se crean automáticamente estos usuarios:
@@ -138,9 +150,10 @@ Si quieres llevar el programa a cualquier PC **sin instalar Python**:
 ```cmd
 build.bat
 ```
-3. Esto instalará PyInstaller, Pillow y generará `dist\SistemaPolicia.exe`
+3. Esto instalará las dependencias de `requirements.txt` y PyInstaller, y generará `dist\SistemaPolicia.exe`
 4. El logo y el fondo de `src\assets\images\` se incluirán dentro del ejecutable
-5. Ese .exe funciona en cualquier Windows 10 sin necesidad de Python ni dependencias
+5. Si existe `src\assets\icons\app.ico`, se usará como icono del ejecutable; si no, se genera el .exe con el icono predeterminado
+6. Ese .exe funciona en cualquier Windows 10 sin necesidad de Python ni dependencias
 
 ## Opcional: Crear un Instalador
 

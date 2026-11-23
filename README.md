@@ -34,6 +34,7 @@ Este sistema nace de la necesidad de digitalizar y centralizar la información s
 - **Ver Datos**: ficha completa con scroll, organizada por secciones.
 - **Registrar/Editar**: formulario con 6 pestañas.
 - **Auditoría**: registro cronológico de todas las acciones (admin y subadmin).
+- **Catálogos**: administración de sedes, jerarquías, direcciones, profesiones y oficios (admin y subadmin).
 - **Gestión de Usuarios**: alta y baja de cuentas de usuario (solo admin).
 
 ### Exportación
@@ -42,13 +43,15 @@ Desde la ficha de cada funcionario:
 - **Exportar PDF**: genera un PDF con todos los datos del funcionario.
 - **Guardar TXT**: guarda un archivo de texto plano.
 
+Los archivos se crean en `~/SistemaPolicia/exportaciones` (`%USERPROFILE%\SistemaPolicia\exportaciones` en Windows) con permisos restringidos.
+
 ### Seguridad
 - Inicio de sesión obligatorio con usuario y contraseña.
 - Contraseñas almacenadas con PBKDF2-HMAC-SHA256 (nunca en texto plano).
 - Migración automática de contraseñas heredadas al abrir la base de datos.
 - Cambio de contraseña desde el menú lateral solo para cuentas creadas por el administrador (las cuentas base son fijas).
 - Roles con permisos granulares (ver, crear, modificar, eliminar).
-- Auditoría de todas las acciones: creación, modificación, desactivación.
+- Auditoría de todas las acciones: creación, modificación, desactivación y restauración.
 - Eliminación lógica: los datos nunca se pierden, solo se ocultan.
 
 ### Otras Características
@@ -72,7 +75,7 @@ Desde la ficha de cada funcionario:
 
 ```bash
 # Clonar el repositorio
-git clone <url-del-repositorio>
+git clone https://github.com/GabozAlex/Sistema-Policia.git
 cd Sistema-Policia
 
 # Instalar dependencias
@@ -110,7 +113,7 @@ Sistema-Policia/
 │   ├── logic.py                 # Lógica de negocio, DB, modelos, roles
 │   ├── assets/
 │   │   ├── images/              # Logo, fondo de login, imágenes
-│   │   └── icons/               # Iconos de interfaz y app.ico
+│   │   └── icons/               # Icono opcional app.ico
 │   └── data/
 │       ├── funcionarios.db      # Base de datos producción
 │       └── funcionarios_prueba.db # Base de datos prueba
@@ -118,6 +121,7 @@ Sistema-Policia/
 ├── tests/                       # Pruebas de regresión
 ├── docs/capturas/               # Capturas de referencia
 ├── requirements.txt             # Dependencias de Python
+├── requirements-dev.txt         # pytest para la suite aislada
 ├── build.bat                    # Generación del ejecutable
 ├── installer.iss                # Instalador de Windows
 ├── USUARIOS.txt                 # Credenciales de usuarios preconfigurados
@@ -130,9 +134,9 @@ El sistema usa estos archivos si existen:
 
 - `src/assets/images/logo.png` o `logo_login.png`: logo de la institución. Se muestra en el inicio de sesión y en la barra lateral tras iniciar sesión; también se usa como icono de la ventana.
 - `src/assets/images/login_bg.png`, `.jpg` o `.jpeg`: foto de fondo. Se recorta para cubrir la ventana y se le aplica una capa oscura para mantener la legibilidad.
-- `src/assets/icons/app.ico`: icono del ejecutable de Windows. Es opcional.
+- `src/assets/icons/app.ico`: si lo agregas, `build.bat` lo usa como icono del ejecutable de Windows. No es obligatorio.
 
-Si los archivos no existen, el login y la barra lateral conservan el escudo, y el login mantiene el fondo azul oscuro. Los recursos se incluyen en el ejecutable mediante `build.bat`.
+Si los archivos no existen, el login y la barra lateral conservan el escudo, y el login mantiene el fondo azul oscuro. Los recursos disponibles se incluyen en el ejecutable mediante `build.bat`. Los iconos de botones usan caracteres Unicode, por lo que no dependen de la carpeta `icons/`.
 
 ## Usuarios Preconfigurados
 
